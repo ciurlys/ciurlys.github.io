@@ -69,13 +69,34 @@
       li.append(actions); $('articles').append(li);
     }
   }
+  async function fetchArticle(entry, current) {
+    // Legacy, single-file libraries remain readable.
+    if (entry.chunks === undefined) return get('files/' + entry.id + '.bin');
+    const chunkSize = 20 * 1024 * 1024;
+    if (!Number.isSafeInteger(entry.encrypted_size) || entry.encrypted_size < 28 ||
+        !Number.isSafeInteger(entry.chunks) || entry.chunks !== Math.ceil(entry.encrypted_size / chunkSize)) {
+      throw new Error('Invalid article metadata');
+    }
+    const encrypted = new Uint8Array(entry.encrypted_size);
+    for (let i = 0; i < entry.chunks; i++) {
+      if (current !== generation) throw new Error('Library locked');
+      $('article-status').textContent = `Retrieving PDF (${i + 1}/${entry.chunks})…`;
+      const part = await get('files/' + entry.id + '.' + String(i).padStart(4, '0') + '.bin');
+      const offset = i * chunkSize;
+      if (part.length !== Math.min(chunkSize, encrypted.length - offset)) throw new Error('Invalid chunk length');
+      encrypted.set(part, offset);
+    }
+    return encrypted;
+  }
   async function openArticle(entry, mode, button) {
     const current = generation, activeKey = key;
     if (!activeKey || !/^[0-9a-f]{32}$/.test(entry.id)) return;
     button.disabled = true;
     $('article-status').textContent = 'Decrypting PDF…';
     try {
-      const encrypted = await get('files/' + entry.id + '.bin');
+      const encrypted = await fetchArticle(entry, current);
+      if (current !== generation || !key) return;
+      $('article-status').textContent = 'Decrypting PDF…';
       const plaintext = await decrypt(activeKey, encrypted, entry.id);
       if (current !== generation || !key) return;
       const blob = new Blob([plaintext], {type:'application/pdf'});
