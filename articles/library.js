@@ -180,3 +180,40 @@
   viewer.addEventListener('close', () => { if (!viewer.open) clearPreview(); });
   window.addEventListener('pagehide', lock);
 })();
+
+// Public examination timetable; independent of the encrypted reading library.
+(() => {
+  const rows = [...document.querySelectorAll('.exam-table tbody tr')];
+  if (!rows.length) return;
+  const zone = new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Vilnius', year:'numeric', month:'2-digit', day:'2-digit'});
+  const calendarDay = instant => {
+    const parts = Object.fromEntries(zone.formatToParts(instant).map(p => [p.type, p.value]));
+    return Date.UTC(+parts.year, +parts.month - 1, +parts.day) / 86400000;
+  };
+  function updateSchedule() {
+    const now = new Date();
+    const today = calendarDay(now);
+    let next = null;
+    for (const row of rows) {
+      const target = new Date(row.querySelector('time').dateTime);
+      const remaining = target - now;
+      const days = row.querySelector('.exam-days');
+      const exact = row.querySelector('.exam-exact');
+      row.classList.toggle('exam-past', remaining <= 0);
+      row.classList.remove('exam-next');
+      if (remaining <= 0) {
+        days.textContent = 'Prasidėjo';
+        exact.textContent = 'Pradžios laikas praėjo';
+        continue;
+      }
+      if (!next || target < next.target) next = {row, target};
+      days.textContent = String(calendarDay(target) - today);
+      const minutes = Math.floor(remaining / 60000);
+      exact.textContent = minutes === 0 ? '< 1 min.' : `${Math.floor(minutes / 1440)} d. ${Math.floor(minutes % 1440 / 60)} val. ${minutes % 60} min.`;
+    }
+    if (next) next.row.classList.add('exam-next');
+  }
+  updateSchedule();
+  setInterval(updateSchedule, 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) updateSchedule(); });
+})();

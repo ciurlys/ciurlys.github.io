@@ -41,3 +41,34 @@ dialog::backdrop { background: #0009; }
 #viewer-title { font-size: 1rem; flex: 1; overflow-wrap: anywhere; margin: 0; }
 iframe { width: 100%; flex: 1; min-height: 0; border: 1px solid var(--line); background: white; }
 @media (max-width: 520px) { main { padding: 24px 16px; } .reading { flex-wrap: wrap; gap: 6px; } .reading-info { flex: 1 1 100%; } .toolbar { flex-wrap: wrap; } }
+
+/* Public examination schedule */
+main:has(#locked:not([hidden])) { max-width: 1160px; }
+#locked { min-height: auto; padding-top: clamp(24px, 7vh, 80px); justify-content: flex-start; }
+#locked #login-status { margin-bottom: 36px; }
+.exam-schedule { width: 100%; }
+.exam-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 20px; }
+.exam-eyebrow { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .13em; font-weight: 650; margin-bottom: 5px; }
+.exam-header h1 { font-size: clamp(1.5rem, 3vw, 2rem); }
+.exam-zone, .exam-note { color: var(--muted); font-size: .78rem; }
+.exam-zone { white-space: nowrap; }
+.exam-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.exam-table { border-collapse: collapse; width: 100%; min-width: 900px; text-align: left; font-size: .86rem; }
+.exam-table thead { background: var(--bg); color: var(--muted); }
+.exam-table th, .exam-table td { padding: 16px 13px; vertical-align: middle; border-bottom: 1px solid var(--line); }
+.exam-table thead th { font-size: .73rem; font-weight: 650; white-space: nowrap; }
+.exam-table tbody th { font-weight: 600; min-width: 180px; }
+.exam-table tbody td:nth-child(6) { min-width: 150px; }
+.exam-table tbody tr:last-child > * { border-bottom: 0; }
+.exam-table td:nth-child(-n+3) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.exam-table th:last-child, .exam-count { text-align: right; }
+.exam-count { min-width: 125px; font-variant-numeric: tabular-nums; }
+.exam-days { font-size: 1.3rem; line-height: 1.15; font-weight: 650; display: block; }
+.exam-exact { display: block; margin-top: 5px; color: var(--muted); font-size: .72rem; white-space: nowrap; }
+.exam-mode { font-size: .76rem; border: 1px solid var(--line); border-radius: 4px; padding: 3px 7px; white-space: nowrap; }
+.exam-table tr.exam-next > :first-child { box-shadow: inset 3px 0 var(--accent); }
+.exam-table tr.exam-next .exam-days { color: var(--accent); }
+.exam-table tr.exam-past { color: var(--muted); }
+.exam-table tr.exam-past .exam-days { font-size: .85rem; }
+.exam-note { margin-top: 12px; }
+@media (max-width: 600px) { .exam-header { align-items: flex-start; flex-direction: column; gap: 6px; } .exam-table th, .exam-table td { padding: 13px 10px; } }

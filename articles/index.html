@@ -19,7 +19,25 @@
         <button id="unlock" type="submit">Enter</button>
       </form>
       <p id="login-status" role="status" aria-live="polite"></p>
-      <noscript>JavaScript is required.</noscript>
+      <noscript>JavaScript is required to unlock the library and calculate the countdown.</noscript>
+      <section class="exam-schedule" lang="lt" aria-labelledby="exam-heading">
+        <header class="exam-header">
+          <div><p class="exam-eyebrow">2027 m. sausis</p><h1 id="exam-heading">Egzaminų tvarkaraštis</h1></div>
+          <p class="exam-zone">Vilniaus laiku (EET)</p>
+        </header>
+        <div class="exam-scroll" role="region" aria-label="Egzaminų lentelė" tabindex="0">
+          <table class="exam-table">
+            <thead><tr><th scope="col">Data</th><th scope="col">Savaitės diena</th><th scope="col">Laikas</th><th scope="col">Dalykas</th><th scope="col">Forma</th><th scope="col">Vieta / auditorija</th><th scope="col">Liko dienų</th></tr></thead>
+            <tbody>
+              <tr><td><time datetime="2027-01-04T10:00:00+02:00">2027-01-04</time></td><td>Pirmadienis</td><td>10:00</td><th scope="row">ŠA tyrimo metodai</th><td><span class="exam-mode">Online</span></td><td>online</td><td class="exam-count"><strong class="exam-days">—</strong><small class="exam-exact"></small></td></tr>
+              <tr><td><time datetime="2027-01-11T18:00:00+02:00">2027-01-11</time></td><td>Pirmadienis</td><td>18:00</td><th scope="row">ŠA raida</th><td><span class="exam-mode">Raštu</span></td><td>208 aud. Konfuc. inst.</td><td class="exam-count"><strong class="exam-days">—</strong><small class="exam-exact"></small></td></tr>
+              <tr><td><time datetime="2027-01-14T17:00:00+02:00">2027-01-14</time></td><td>Ketvirtadienis</td><td>17:00</td><th scope="row">Migracija ir identiteto politika</th><td><span class="exam-mode">Raštu</span></td><td>Hindi auditorija</td><td class="exam-count"><strong class="exam-days">—</strong><small class="exam-exact"></small></td></tr>
+              <tr><td><time datetime="2027-01-19T17:00:00+02:00">2027-01-19</time></td><td>Antradienis</td><td>17:00</td><th scope="row">Pokolonijinių studijų metodologijos</th><td><span class="exam-mode">Raštu</span></td><td>Didžioji Konfucijaus Auditorija</td><td class="exam-count"><strong class="exam-days">—</strong><small class="exam-exact"></small></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="exam-note">Dienų skaičius – kalendorinių dienų skirtumas; po juo – laikas iki egzamino pradžios, minutės tikslumu.</p>
+      </section>
     </section>
     <section id="library" hidden>
       <header class="top">
