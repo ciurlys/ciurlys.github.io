@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const encoder = new TextEncoder(), decoder = new TextDecoder('utf-8', {fatal: true});
   const from64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-  let key = null, generation = 0, previewURL = null;
+  let key = null, generation = 0, previewURL = null, catalog = [], busy = false;
   const downloadURLs = new Set();
   const login = $('login'), password = $('password'), unlock = $('unlock');
   const viewer = $('viewer');
@@ -32,7 +32,8 @@
   }
   function lock() {
     generation++;
-    key = null;
+    key = null; catalog = []; busy = false;
+    $('search').value = ''; $('regions').replaceChildren(); $('empty').hidden = true;
     if (viewer.open) viewer.close();
     clearPreview();
     for (const url of downloadURLs) URL.revokeObjectURL(url);
@@ -51,23 +52,46 @@
     if (!text) return;
     const p = document.createElement('p'); p.className = cls; p.textContent = text; parent.append(p);
   }
-  function render(entries) {
-    $('articles').replaceChildren();
-    $('count').textContent = `(${entries.length})`;
+  function render() {
+    const query = $('search').value.trim().toLocaleLowerCase();
+    const entries = catalog.filter(e => [e.group,e.title,e.filename,e.authors,e.journal,e.year,e.doi].join(' ').toLocaleLowerCase().includes(query));
+    $('articles').replaceChildren(); $('regions').replaceChildren();
+    $('count').textContent = query ? `${entries.length} of ${catalog.length} readings` : `${catalog.length} readings`;
+    $('empty').hidden = entries.length !== 0;
+    const groups = new Map();
     for (const entry of entries) {
-      const li = document.createElement('li');
-      para(li, entry.title, 'article-title');
-      para(li, entry.authors, 'meta');
-      para(li, [entry.journal, entry.year].filter(Boolean).join(' · '), 'meta');
-      para(li, entry.doi ? 'DOI: ' + entry.doi : '', 'meta');
-      const actions = document.createElement('div'); actions.className = 'actions';
-      for (const mode of ['View PDF', 'Download PDF']) {
-        const button = document.createElement('button'); button.type = 'button'; button.className = 'secondary';
-        button.textContent = mode; button.addEventListener('click', () => openArticle(entry, mode, button));
-        actions.append(button);
-      }
-      li.append(actions); $('articles').append(li);
+      const group = entry.group || 'OTHER READINGS';
+      if (!groups.has(group)) groups.set(group, []);
+      groups.get(group).push(entry);
     }
+    let index = 0;
+    for (const [group, items] of groups) {
+      const section = document.createElement('section'); section.className = 'region'; section.id = `region-${++index}`;
+      const heading = document.createElement('h2'); heading.textContent = group;
+      const count = document.createElement('span'); count.textContent = items.length; heading.append(count); section.append(heading);
+      const link = document.createElement('a'); link.href = '#' + section.id; link.textContent = group; $('regions').append(link);
+      const list = document.createElement('ul'); section.append(list);
+      for (const entry of items) {
+        const li = document.createElement('li'); li.className = 'reading';
+        const info = document.createElement('div'); info.className = 'reading-info';
+        para(info, entry.title, 'article-title');
+        const meta = [entry.authors, entry.journal, entry.year, entry.page > 1 ? `PDF page ${entry.page}` : '', Number.isFinite(entry.size) ? `${(entry.size/1048576).toFixed(1)} MiB` : ''].filter(Boolean).join(' · ');
+        para(info, meta, 'meta'); li.append(info);
+        const actions = document.createElement('div'); actions.className = 'actions';
+        for (const mode of ['View PDF', 'Download PDF']) {
+          const button = document.createElement('button'); button.type = 'button'; button.className = mode === 'View PDF' ? 'open' : 'secondary';
+          button.textContent = mode === 'View PDF' ? 'Open' : 'Download'; button.disabled = busy;
+          button.setAttribute('aria-label', button.textContent + ' ' + entry.title);
+          button.addEventListener('click', () => openArticle(entry, mode, button)); actions.append(button);
+        }
+        li.append(actions); list.append(li);
+      }
+      $('articles').append(section);
+    }
+  }
+  function setBusy(value) {
+    busy = value;
+    for (const button of $('articles').querySelectorAll('button')) button.disabled = value;
   }
   async function fetchArticle(entry, current) {
     // Legacy, single-file libraries remain readable.
@@ -90,8 +114,8 @@
   }
   async function openArticle(entry, mode, button) {
     const current = generation, activeKey = key;
-    if (!activeKey || !/^[0-9a-f]{32}$/.test(entry.id)) return;
-    button.disabled = true;
+    if (!activeKey || busy || !/^[0-9a-f]{32}$/.test(entry.id)) return;
+    setBusy(true);
     $('article-status').textContent = 'Decrypting PDF…';
     try {
       const encrypted = await fetchArticle(entry, current);
@@ -105,7 +129,9 @@
       if (mode === 'View PDF') {
         clearPreview(); previewURL = url;
         $('viewer-title').textContent = entry.title;
-        $('preview').src = url;
+        const page = Number.isSafeInteger(entry.page) && entry.page > 0 ? entry.page : 1;
+        $('preview').src = url + '#page=' + page;
+        $('page-note').textContent = page > 1 ? `Requested opening page: ${page}. Browser PDF viewer support varies.` : '';
         $('save').href = url; $('save').download = entry.filename;
         if (!viewer.open) viewer.showModal();
       } else {
@@ -117,7 +143,7 @@
       $('article-status').textContent = '';
     } catch (e) {
       if (current === generation) $('article-status').textContent = 'Unable to open this PDF. Reload the page and try again.';
-    } finally { button.disabled = false; }
+    } finally { if (current === generation) setBusy(false); }
   }
   login.addEventListener('submit', async event => {
     event.preventDefault();
@@ -141,7 +167,7 @@
       new Uint8Array(decoded).fill(0);
       if (!Array.isArray(entries)) throw new Error('Invalid catalog');
       if (current !== generation) return;
-      render(entries); key = candidate;
+      catalog = entries; key = candidate; render();
       $('locked').hidden = true; $('library').hidden = false;
       $('login-status').textContent = ''; $('lock').focus();
     } catch (e) {
@@ -149,6 +175,7 @@
     } finally { pw = ''; if (current === generation) unlock.disabled = false; }
   });
   $('lock').addEventListener('click', lock);
+  $('search').addEventListener('input', render);
   $('close').addEventListener('click', () => viewer.close());
   viewer.addEventListener('close', () => { if (!viewer.open) clearPreview(); });
   window.addEventListener('pagehide', lock);
